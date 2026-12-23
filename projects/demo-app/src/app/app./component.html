@@ -1,0 +1,158 @@
+<div class="min-h-screen bg-slate-950 text-slate-100 selection:bg-lime-400 selection:text-slate-950">
+  <header class="border-b border-lime-400/25 bg-slate-900/90 px-4 py-5 sm:px-8">
+    <div class="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-lime-400">
+          Multiverse UI Explorer
+        </p>
+        <h1 class="text-2xl font-extrabold tracking-tight text-cyan-300 sm:text-3xl">
+          Rick &amp; Morty Resource Explorer
+        </h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <ui-button
+          label="Recargar recurso"
+          variant="secondary"
+          size="sm"
+          [loading]="explorer.loading()"
+          (clicked)="explorer.fetchCurrentResource()"
+        />
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8">
+    <ui-card
+      title="Controles de exploración"
+      subtitle="Selecciona el recurso y filtra por estado (status)"
+      elevation="outlined"
+    >
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ui-select
+          label="Recurso"
+          placeholder="Elige un recurso"
+          [options]="resourceOptions"
+          [value]="explorer.resource()"
+          [loading]="explorer.loading()"
+          (selectionChange)="onResourceChange($event)"
+        />
+
+        <ui-select
+          label="Filtro por status"
+          placeholder="Todos los estados"
+          [options]="statusOptions"
+          [value]="explorer.statusFilter() || null"
+          [disabled]="explorer.resource() !== 'characters' || explorer.loading()"
+          (selectionChange)="onStatusChange($event)"
+        />
+      </div>
+    </ui-card>
+
+    <ui-table
+      [columns]="explorer.columns()"
+      [rows]="explorer.rows()"
+      [loading]="explorer.loading()"
+      [errorMessage]="explorer.error()"
+      emptyMessage="No hay registros que coincidan con el recurso o filtro actual."
+      (actionTriggered)="onTableAction($event)"
+    />
+  </main>
+
+  @if (explorer.selectedRow(); as detail) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="w-full max-w-2xl">
+        <ui-card
+          [title]="detail.name"
+          [subtitle]="'ID #' + detail.id + ' • Recurso: ' + explorer.resource()"
+          elevation="raised"
+        >
+          @if (explorer.resource() === 'characters') {
+            @let char = asCharacter(detail);
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <img
+                [src]="char.image"
+                [alt]="char.name"
+                class="h-44 w-full rounded-lg border border-lime-400/30 object-cover"
+              />
+              <dl class="space-y-1.5 text-sm sm:col-span-2">
+                <div><span class="font-semibold text-lime-300">Status:</span> {{ char.status }}</div>
+                <div><span class="font-semibold text-lime-300">Species:</span> {{ char.species }}</div>
+                <div><span class="font-semibold text-lime-300">Type:</span> {{ char.type || 'N/A' }}</div>
+                <div><span class="font-semibold text-lime-300">Gender:</span> {{ char.gender }}</div>
+                <div><span class="font-semibold text-lime-300">Origin:</span> {{ char.origin.name }}</div>
+                <div><span class="font-semibold text-lime-300">Location:</span> {{ char.location.name }}</div>
+                <div><span class="font-semibold text-lime-300">Episodes:</span> {{ char.episode.length }}</div>
+                <div><span class="font-semibold text-lime-300">Created:</span> {{ char.created }}</div>
+              </dl>
+            </div>
+          } @else if (explorer.resource() === 'episodes') {
+            @let ep = asEpisode(detail);
+            <dl class="space-y-2 text-sm">
+              <div><span class="font-semibold text-cyan-300">Episode code:</span> {{ ep.episode }}</div>
+              <div><span class="font-semibold text-cyan-300">Air date:</span> {{ ep.air_date }}</div>
+              <div><span class="font-semibold text-cyan-300">Characters count:</span> {{ ep.characters.length }}</div>
+              <div><span class="font-semibold text-cyan-300">URL:</span> {{ ep.url }}</div>
+              <div><span class="font-semibold text-cyan-300">Created:</span> {{ ep.created }}</div>
+            </dl>
+          } @else {
+            @let loc = asLocation(detail);
+            <dl class="space-y-2 text-sm">
+              <div><span class="font-semibold text-cyan-300">Type:</span> {{ loc.type }}</div>
+              <div><span class="font-semibold text-cyan-300">Dimension:</span> {{ loc.dimension }}</div>
+              <div><span class="font-semibold text-cyan-300">Residents count:</span> {{ loc.residents.length }}</div>
+              <div><span class="font-semibold text-cyan-300">URL:</span> {{ loc.url }}</div>
+              <div><span class="font-semibold text-cyan-300">Created:</span> {{ loc.created }}</div>
+            </dl>
+          }
+
+          <div class="mt-6 flex justify-end">
+            <ui-button
+              label="Cerrar"
+              variant="primary"
+              size="sm"
+              (clicked)="explorer.closeDetailModal()"
+            />
+          </div>
+        </ui-card>
+      </div>
+    </div>
+  }
+
+  @if (explorer.pendingDeleteRow(); as toDelete) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="w-full max-w-md">
+        <ui-card
+          title="Confirmar eliminación"
+          subtitle="Acción solicitada desde ui-table"
+          elevation="raised"
+        >
+          <p class="text-sm text-slate-300">
+            ¿Deseas eliminar <strong class="text-rose-300">{{ toDelete.name }}</strong> (ID #{{ toDelete.id }})?
+          </p>
+          <div class="mt-5 flex justify-end gap-3">
+            <ui-button
+              label="Cancelar"
+              variant="secondary"
+              size="sm"
+              (clicked)="explorer.cancelDelete()"
+            />
+            <ui-button
+              label="Confirmar eliminar"
+              variant="danger"
+              size="sm"
+              (clicked)="explorer.confirmDelete()"
+            />
+          </div>
+        </ui-card>
+      </div>
+    </div>
+  }
+</div>

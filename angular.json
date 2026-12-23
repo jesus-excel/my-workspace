@@ -57,7 +57,7 @@
             "server": "projects/demo-app/src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": []
+              "allowedHosts": ["localhost", "127.0.0.1", "192.168.1.38"]
             },
             "ssr": {
               "entry": "projects/demo-app/src/server.ts"
