@@ -13,6 +13,11 @@ import {
 } from '../models/rick-and-morty/models';
 
 const API_BASE = 'https://rickandmortyapi.com/api';
+const API_ENDPOINTS: Record<ResourceType, string> = {
+  characters: 'character',
+  episodes: 'episode',
+  locations: 'location',
+};
 
 @Injectable({ providedIn: 'root' })
 export class ResourceExplorerService {
@@ -21,8 +26,8 @@ export class ResourceExplorerService {
   /** Recurso activo (por defecto `'characters'`). */
   public readonly resource = signal<ResourceType>('characters');
 
-  /** Filtro de estado activo (`''` cuando está reseteado). */
-  public readonly statusFilter = signal<string>('');
+  /** Filtro de estado activo (`null` cuando está reseteado). */
+  public readonly statusFilter = signal<CharacterStatusFilter | null>(null);
 
   /** Filas cargadas para la tabla. */
   public readonly rows = signal<readonly ExplorerRow[]>([]);
@@ -67,12 +72,12 @@ export class ResourceExplorerService {
   /** Cambia el recurso activo y reinicia el filtro de status. */
   public selectResource(nextResource: ResourceType): void {
     this.resource.set(nextResource);
-    this.statusFilter.set('');
+    this.statusFilter.set(null);
     this.fetchCurrentResource();
   }
 
   /** Aplica o limpia el filtro de status dentro del recurso activo. */
-  public selectStatusFilter(nextStatus: string): void {
+  public selectStatusFilter(nextStatus: CharacterStatusFilter | null): void {
     this.statusFilter.set(nextStatus);
     this.fetchCurrentResource();
   }
@@ -87,10 +92,10 @@ export class ResourceExplorerService {
 
     let params = new HttpParams();
     if (currentResource === 'characters' && currentStatus) {
-      params = params.set('status', currentStatus as CharacterStatusFilter);
+      params = params.set('status', currentStatus);
     }
 
-    const endpoint = `${API_BASE}/${currentResource}`;
+    const endpoint = `${API_BASE}/${API_ENDPOINTS[currentResource]}`;
 
     if (currentResource === 'characters') {
       this.http

@@ -10,9 +10,16 @@ export type CardElevation = 'flat' | 'raised' | 'outlined';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardComponent {
+  /** Título visible en el encabezado de la tarjeta. */
   readonly title = input<string>('');
+
+  /** Subtítulo opcional que aparece debajo del título. */
   readonly subtitle = input<string | null>(null);
+
+  /** Estilo de elevación aplicado al contenedor. */
   readonly elevation = input<CardElevation>('outlined');
+
+  /** Se emite cuando se activa el encabezado de la tarjeta. */
   readonly headerClicked = output<void>();
 
   protected readonly containerClasses = computed(() => {
@@ -26,6 +33,7 @@ export class CardComponent {
     return `${base} ${elevationMap[this.elevation()]}`;
   });
 
+  /** Emite el evento público de activación del encabezado. */
   public onHeaderClick(): void {
     this.headerClicked.emit();
   }

@@ -1,6 +1,9 @@
 <div class="flex flex-col gap-1.5">
   @if (label()) {
-    <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+    <label
+      [attr.for]="controlId() || null"
+      class="text-xs font-semibold uppercase tracking-wider text-cyan-300"
+    >
       {{ label() }}
     </label>
   }
@@ -9,9 +12,13 @@
     <div
       class="h-10 w-full animate-pulse rounded-lg border border-slate-800 bg-slate-800/80"
       aria-busy="true"
+      role="status"
+      aria-label="Cargando opciones"
     ></div>
   } @else {
     <select
+      [id]="controlId() || null"
+      [attr.aria-label]="controlId() ? null : label() || 'Seleccionar opción'"
       [class]="selectClasses()"
       [disabled]="isBlocked()"
       (change)="onSelectChange($event)"

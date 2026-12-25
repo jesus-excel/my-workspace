@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  PLATFORM_ID,
+  effect,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ButtonComponent,
   CardComponent,
@@ -7,14 +17,23 @@ import {
   TableAction,
   TableComponent,
 } from 'ui-lib';
-import {
-  Character,
-  Episode,
-  ExplorerRow,
-  Location,
-  ResourceType,
-} from './models/rick-and-morty/models';
+import { ExplorerRow, ResourceType } from './models/rick-and-morty/models';
 import { ResourceExplorerService } from './services/service';
+
+interface DetailField {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+  readonly items?: readonly string[];
+}
+
+function isResourceType(value: string): value is ResourceType {
+  return value === 'characters' || value === 'episodes' || value === 'locations';
+}
+
+function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string');
+}
 
 @Component({
   selector: 'app-root',
@@ -25,6 +44,10 @@ import { ResourceExplorerService } from './services/service';
 })
 export class App implements OnInit {
   protected readonly explorer = inject(ResourceExplorerService);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  protected readonly detailDialog = viewChild<ElementRef<HTMLDialogElement>>('detailDialog');
+  protected readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
 
   protected readonly resourceOptions: readonly SelectOption[] = [
     { label: 'Characters', value: 'characters' },
@@ -38,23 +61,29 @@ export class App implements OnInit {
     { label: 'unknown', value: 'unknown' },
   ];
 
-  protected readonly lastTableAction = signal<TableAction<ExplorerRow> | null>(null);
+  public constructor() {
+    effect(() => this.openModal(this.detailDialog()?.nativeElement));
+    effect(() => this.openModal(this.deleteDialog()?.nativeElement));
+  }
 
+  /** Carga los primeros personajes al abrir la aplicación. */
   public ngOnInit(): void {
     this.explorer.fetchCurrentResource();
   }
 
   protected onResourceChange(option: SelectOption): void {
-    this.explorer.selectResource(option.value as ResourceType);
+    if (isResourceType(option.value)) {
+      this.explorer.selectResource(option.value);
+    }
   }
 
-  protected onStatusChange(option: SelectOption): void {
-    this.explorer.selectStatusFilter(option.value);
+  protected onStatusValueChange(value: string | null): void {
+    if (value === null || value === 'Alive' || value === 'Dead' || value === 'unknown') {
+      this.explorer.selectStatusFilter(value);
+    }
   }
 
   protected onTableAction(event: TableAction<ExplorerRow>): void {
-    this.lastTableAction.set(event);
-
     if (event.action === 'view') {
       this.explorer.openDetailModal(event.row);
       return;
@@ -65,15 +94,46 @@ export class App implements OnInit {
     }
   }
 
-  protected asCharacter(row: ExplorerRow): Character {
-    return row as Character;
+  protected getDetailFields(row: ExplorerRow): readonly DetailField[] {
+    return Object.entries(row).map(([key, value]) => {
+      if (isStringArray(value)) {
+        return {
+          key,
+          label: key.replaceAll('_', ' '),
+          value: `${value.length} elementos`,
+          items: value,
+        };
+      }
+
+      const formattedValue =
+        value && typeof value === 'object'
+          ? Object.entries(value)
+              .map(([nestedKey, nestedValue]) => `${nestedKey}: ${String(nestedValue)}`)
+              .join('\n')
+          : value === null || value === undefined || value === ''
+            ? 'N/A'
+            : String(value);
+
+      return {
+        key,
+        label: key.replaceAll('_', ' '),
+        value: formattedValue,
+      };
+    });
   }
 
-  protected asEpisode(row: ExplorerRow): Episode {
-    return row as Episode;
+  protected getCharacterImage(row: ExplorerRow): string | null {
+    return 'image' in row && typeof row['image'] === 'string' ? row['image'] : null;
   }
 
-  protected asLocation(row: ExplorerRow): Location {
-    return row as Location;
+  private openModal(dialog: HTMLDialogElement | undefined): void {
+    if (
+      dialog &&
+      isPlatformBrowser(this.platformId) &&
+      typeof dialog.showModal === 'function' &&
+      !dialog.open
+    ) {
+      dialog.showModal();
+    }
   }
 }

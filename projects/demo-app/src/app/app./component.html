@@ -30,6 +30,7 @@
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <ui-select
           label="Recurso"
+          controlId="resource-select"
           placeholder="Elige un recurso"
           [options]="resourceOptions"
           [value]="explorer.resource()"
@@ -39,11 +40,12 @@
 
         <ui-select
           label="Filtro por status"
+          controlId="status-select"
           placeholder="Todos los estados"
           [options]="statusOptions"
-          [value]="explorer.statusFilter() || null"
+          [value]="explorer.statusFilter()"
           [disabled]="explorer.resource() !== 'characters' || explorer.loading()"
-          (selectionChange)="onStatusChange($event)"
+          (valueChange)="onStatusValueChange($event)"
         />
       </div>
     </ui-card>
@@ -59,100 +61,85 @@
   </main>
 
   @if (explorer.selectedRow(); as detail) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      #detailDialog
+      class="resource-dialog m-auto w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-lime-400/35 bg-slate-900 p-0 text-slate-100 shadow-xl"
+      [attr.aria-label]="'Detalle de ' + detail.name"
+      (close)="explorer.closeDetailModal()"
     >
-      <div class="w-full max-w-2xl">
-        <ui-card
-          [title]="detail.name"
-          [subtitle]="'ID #' + detail.id + ' • Recurso: ' + explorer.resource()"
-          elevation="raised"
-        >
-          @if (explorer.resource() === 'characters') {
-            @let char = asCharacter(detail);
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <img
-                [src]="char.image"
-                [alt]="char.name"
-                class="h-44 w-full rounded-lg border border-lime-400/30 object-cover"
-              />
-              <dl class="space-y-1.5 text-sm sm:col-span-2">
-                <div><span class="font-semibold text-lime-300">Status:</span> {{ char.status }}</div>
-                <div><span class="font-semibold text-lime-300">Species:</span> {{ char.species }}</div>
-                <div><span class="font-semibold text-lime-300">Type:</span> {{ char.type || 'N/A' }}</div>
-                <div><span class="font-semibold text-lime-300">Gender:</span> {{ char.gender }}</div>
-                <div><span class="font-semibold text-lime-300">Origin:</span> {{ char.origin.name }}</div>
-                <div><span class="font-semibold text-lime-300">Location:</span> {{ char.location.name }}</div>
-                <div><span class="font-semibold text-lime-300">Episodes:</span> {{ char.episode.length }}</div>
-                <div><span class="font-semibold text-lime-300">Created:</span> {{ char.created }}</div>
-              </dl>
-            </div>
-          } @else if (explorer.resource() === 'episodes') {
-            @let ep = asEpisode(detail);
-            <dl class="space-y-2 text-sm">
-              <div><span class="font-semibold text-cyan-300">Episode code:</span> {{ ep.episode }}</div>
-              <div><span class="font-semibold text-cyan-300">Air date:</span> {{ ep.air_date }}</div>
-              <div><span class="font-semibold text-cyan-300">Characters count:</span> {{ ep.characters.length }}</div>
-              <div><span class="font-semibold text-cyan-300">URL:</span> {{ ep.url }}</div>
-              <div><span class="font-semibold text-cyan-300">Created:</span> {{ ep.created }}</div>
-            </dl>
-          } @else {
-            @let loc = asLocation(detail);
-            <dl class="space-y-2 text-sm">
-              <div><span class="font-semibold text-cyan-300">Type:</span> {{ loc.type }}</div>
-              <div><span class="font-semibold text-cyan-300">Dimension:</span> {{ loc.dimension }}</div>
-              <div><span class="font-semibold text-cyan-300">Residents count:</span> {{ loc.residents.length }}</div>
-              <div><span class="font-semibold text-cyan-300">URL:</span> {{ loc.url }}</div>
-              <div><span class="font-semibold text-cyan-300">Created:</span> {{ loc.created }}</div>
-            </dl>
-          }
-
-          <div class="mt-6 flex justify-end">
-            <ui-button
-              label="Cerrar"
-              variant="primary"
-              size="sm"
-              (clicked)="explorer.closeDetailModal()"
-            />
-          </div>
-        </ui-card>
+      <div class="sticky top-0 z-10 flex justify-end bg-slate-900/95 px-5 pt-4">
+        <ui-button
+          label="Cerrar"
+          variant="primary"
+          size="sm"
+          (clicked)="explorer.closeDetailModal()"
+        />
       </div>
-    </div>
+      <ui-card
+        [title]="detail.name"
+        [subtitle]="'ID #' + detail.id + ' / Recurso: ' + explorer.resource()"
+        elevation="raised"
+      >
+        @if (getCharacterImage(detail); as imageUrl) {
+          <img
+            [src]="imageUrl"
+            [alt]="'Imagen de ' + detail.name"
+            class="mb-5 h-44 w-full rounded-lg border border-lime-400/30 object-cover sm:float-right sm:ml-5 sm:w-52"
+          />
+        }
+        <dl class="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-[minmax(7rem,auto)_1fr]">
+          @for (field of getDetailFields(detail); track field.key) {
+            <dt class="font-semibold text-cyan-300">{{ field.label }}</dt>
+            <dd class="break-all text-slate-200">
+              @if (field.items; as items) {
+                <details>
+                  <summary class="cursor-pointer text-cyan-100">{{ field.value }}</summary>
+                  <ul class="mt-2 max-h-32 space-y-1 overflow-y-auto">
+                    @for (item of items; track item) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                </details>
+              } @else {
+                <span class="whitespace-pre-line">{{ field.value }}</span>
+              }
+            </dd>
+          }
+        </dl>
+      </ui-card>
+    </dialog>
   }
 
   @if (explorer.pendingDeleteRow(); as toDelete) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      #deleteDialog
+      class="resource-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-rose-400/40 bg-slate-900 p-0 text-slate-100 shadow-xl"
+      aria-label="Confirmar eliminación"
+      (close)="explorer.cancelDelete()"
     >
-      <div class="w-full max-w-md">
-        <ui-card
-          title="Confirmar eliminación"
-          subtitle="Acción solicitada desde ui-table"
-          elevation="raised"
-        >
-          <p class="text-sm text-slate-300">
-            ¿Deseas eliminar <strong class="text-rose-300">{{ toDelete.name }}</strong> (ID #{{ toDelete.id }})?
-          </p>
-          <div class="mt-5 flex justify-end gap-3">
-            <ui-button
-              label="Cancelar"
-              variant="secondary"
-              size="sm"
-              (clicked)="explorer.cancelDelete()"
-            />
-            <ui-button
-              label="Confirmar eliminar"
-              variant="danger"
-              size="sm"
-              (clicked)="explorer.confirmDelete()"
-            />
-          </div>
-        </ui-card>
-      </div>
-    </div>
+      <ui-card
+        title="Confirmar eliminación"
+        subtitle="Acción solicitada desde ui-table"
+        elevation="raised"
+      >
+        <p class="text-sm text-slate-300">
+          ¿Deseas eliminar <strong class="text-rose-300">{{ toDelete.name }}</strong> (ID #{{ toDelete.id }})?
+        </p>
+        <div class="mt-5 flex justify-end gap-3">
+          <ui-button
+            label="Cancelar"
+            variant="secondary"
+            size="sm"
+            (clicked)="explorer.cancelDelete()"
+          />
+          <ui-button
+            label="Confirmar eliminar"
+            variant="danger"
+            size="sm"
+            (clicked)="explorer.confirmDelete()"
+          />
+        </div>
+      </ui-card>
+    </dialog>
   }
 </div>

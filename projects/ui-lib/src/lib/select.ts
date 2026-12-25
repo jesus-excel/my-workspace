@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 
 export interface SelectOption {
+  /** Texto visible de la opción. */
   readonly label: string;
+
+  /** Valor asociado que se entrega al seleccionar la opción. */
   readonly value: string;
 }
 
@@ -13,12 +16,28 @@ export interface SelectOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectComponent {
+  /** Opciones disponibles en el control. */
   readonly options = input<readonly SelectOption[]>([]);
+
+  /** Etiqueta visible del control. */
   readonly label = input<string>('');
+
+  /** Identificador opcional para asociar la etiqueta con el select. */
+  readonly controlId = input<string>('');
+
+  /** Texto de la opción que representa un valor sin selección. */
   readonly placeholder = input<string>('Seleccionar...');
+
+  /** Muestra el estado visual de carga y bloquea el control. */
   readonly loading = input<boolean>(false);
+
+  /** Bloquea la interacción con el control. */
   readonly disabled = input<boolean>(false);
+
+  /** Valor seleccionado; `null` representa el placeholder. */
   readonly value = model<string | null>(null);
+
+  /** Emite el objeto completo cuando se elige una opción no vacía. */
   readonly selectionChange = output<SelectOption>();
 
   protected readonly isBlocked = computed(() => this.disabled() || this.loading());
@@ -33,6 +52,7 @@ export class SelectComponent {
     return `${base} ${state}`;
   });
 
+  /** Actualiza el modelo y emite la opción al cambiar la selección. */
   public onSelectChange(event: Event): void {
     if (this.isBlocked()) {
       return;

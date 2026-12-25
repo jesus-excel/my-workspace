@@ -9,10 +9,11 @@
     </div>
   } @else if (loading()) {
     <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+      <caption class="sr-only">Datos del recurso seleccionado</caption>
       <thead class="bg-slate-950/80 text-xs uppercase tracking-wider text-lime-300">
         <tr>
           @for (col of columns(); track col.key) {
-            <th class="px-4 py-3">{{ col.header }}</th>
+            <th scope="col" class="px-4 py-3">{{ col.header }}</th>
           }
           <th class="px-4 py-3 text-right">Acciones</th>
         </tr>
@@ -39,10 +40,11 @@
     </div>
   } @else {
     <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+      <caption class="sr-only">Datos del recurso seleccionado</caption>
       <thead class="bg-slate-950/90 text-xs uppercase tracking-wider text-lime-300">
         <tr>
           @for (col of columns(); track col.key) {
-            <th class="px-4 py-3">{{ col.header }}</th>
+            <th scope="col" class="px-4 py-3">{{ col.header }}</th>
           }
           <th class="px-4 py-3 text-right">Acciones</th>
         </tr>
@@ -59,6 +61,7 @@
               <div class="inline-flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  [attr.aria-label]="'Ver detalle: ' + getCellValue(row, 'name')"
                   class="cursor-pointer rounded-md border border-cyan-500/40 bg-cyan-950/60 px-2.5 py-1 text-xs font-semibold text-cyan-200 transition hover:border-cyan-400 hover:bg-cyan-900 focus:outline-none focus:ring-2 focus:ring-lime-400"
                   (click)="triggerAction('view', row)"
                 >
@@ -66,6 +69,7 @@
                 </button>
                 <button
                   type="button"
+                  [attr.aria-label]="'Eliminar: ' + getCellValue(row, 'name')"
                   class="cursor-pointer rounded-md border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-900 focus:outline-none focus:ring-2 focus:ring-lime-400"
                   (click)="triggerAction('delete', row)"
                 >

@@ -3,3 +3,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.resource-dialog {
+	max-block-size: calc(100dvh - 2rem);
+	overscroll-behavior: contain;
+}
+
+.resource-dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background: rgb(2 6 23 / 80%);
+	backdrop-filter: blur(4px);
+}
